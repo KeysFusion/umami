@@ -3,13 +3,24 @@ import type { ReactNode } from 'react';
 import { DateDistance } from '@/components/common/DateDistance';
 import { Favicon } from '@/components/common/Favicon';
 import { TypeIcon } from '@/components/common/TypeIcon';
-import { useFormat, useLocale, useMessages, useRegionNames } from '@/components/hooks';
+import {
+  useFormat,
+  useLocale,
+  useMessages,
+  useRegionNames,
+  useSessionDataQuery,
+} from '@/components/hooks';
 import {
   AppWindow,
+  Building2,
   Calendar,
+  Clock,
   Cpu,
   Earth,
+  Fingerprint,
+  Globe,
   KeyRound,
+  Languages,
   Landmark,
   Laptop,
   MapPin,
@@ -18,8 +29,26 @@ import {
 import { Network } from '@/components/svg';
 import { decodePunycodeDomain } from '@/lib/format';
 
-export function SessionInfo({ data }) {
+// KeysFusion: visitor traits written by the storefront Worker as session data (kf_* keys).
+const KF_LABELS = {
+  zh: { ip: 'IP', network: '运营商', timezone: '浏览器时区', platform: '平台', languages: '浏览器语言', ua: 'User-Agent', cores: '核' },
+  en: { ip: 'IP', network: 'Network', timezone: 'Browser time zone', platform: 'Platform', languages: 'Browser languages', ua: 'User-Agent', cores: 'cores' },
+};
+
+export function SessionInfo({ data, websiteId }: { data: any; websiteId?: string }) {
   const { locale } = useLocale();
+  const { data: sessionData } = useSessionDataQuery(websiteId, websiteId ? data?.id : undefined);
+  const kf: Record<string, any> = {};
+  for (const row of sessionData ?? []) {
+    if (row?.dataKey?.startsWith('kf_')) kf[row.dataKey] = row.stringValue ?? row.numberValue;
+  }
+  const kfLabels = locale?.startsWith('zh') ? KF_LABELS.zh : KF_LABELS.en;
+  const num = (value: unknown) => (value === undefined || value === null ? '' : String(Number(value)));
+  const network = [kf.kf_as_org, kf.kf_asn ? `AS${num(kf.kf_asn)}` : ''].filter(Boolean).join(' · ');
+  const platform = [kf.kf_platform, kf.kf_cores ? `${num(kf.kf_cores)} ${kfLabels.cores}` : '']
+    .filter(Boolean)
+    .join(' · ');
+  const hasKf = Object.keys(kf).length > 0;
   const { t, labels } = useMessages();
   const { formatValue } = useFormat();
   const { getRegionName } = useRegionNames(locale);
@@ -98,6 +127,34 @@ export function SessionInfo({ data }) {
         {data?.device && formatValue(data.device, 'device')}
       </Info>
 
+      {hasKf && (
+        <>
+          <Info label={kfLabels.ip} icon={<Globe />}>
+            {kf.kf_ip && <span style={{ overflowWrap: 'anywhere' }}>{kf.kf_ip}</span>}
+          </Info>
+
+          <Info label={kfLabels.network} icon={<Building2 />}>
+            {network && <Text truncate title={network}>{network}</Text>}
+          </Info>
+
+          <Info label={kfLabels.timezone} icon={<Clock />}>
+            {kf.kf_tz}
+          </Info>
+
+          <Info label={kfLabels.platform} icon={<Cpu />}>
+            {platform}
+          </Info>
+
+          <Info label={kfLabels.languages} icon={<Languages />}>
+            {kf.kf_langs && <Text truncate title={kf.kf_langs}>{kf.kf_langs}</Text>}
+          </Info>
+
+          <Info label={kfLabels.ua} icon={<Fingerprint />} fullWidth>
+            {kf.kf_ua && <span style={{ overflowWrap: 'anywhere' }}>{kf.kf_ua}</span>}
+          </Info>
+        </>
+      )}
+
       {distinctId && stitchedSessionCount > 1 && (
         <Info label="Linked sessions" icon={<Network />}>
           {stitchedSessionCount}
@@ -111,13 +168,15 @@ const Info = ({
   label,
   icon,
   children,
+  fullWidth,
 }: {
   label: string;
   icon?: ReactNode;
   children: ReactNode;
+  fullWidth?: boolean;
 }) => {
   return (
-    <Column gap="2" minWidth="0">
+    <Column gap="2" minWidth="0" style={fullWidth ? { gridColumn: '1 / -1' } : undefined}>
       <Text weight="bold">{label}</Text>
       <Row alignItems="center" gap>
         {icon && <Icon>{icon}</Icon>}

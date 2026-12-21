@@ -8,5 +8,6 @@ export function useSessionDataQuery(websiteId: string, sessionId: string) {
     queryFn: () => {
       return get(`/websites/${websiteId}/sessions/${sessionId}/properties`, { websiteId });
     },
+    enabled: Boolean(websiteId && sessionId),
   });
 }

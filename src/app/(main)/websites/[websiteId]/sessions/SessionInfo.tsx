@@ -134,7 +134,7 @@ export function SessionInfo({ data, websiteId }: { data: any; websiteId?: string
           </Info>
 
           <Info label={kfLabels.network} icon={<Building2 />}>
-            {network && <Text truncate title={network}>{network}</Text>}
+            {network && <span style={{ overflowWrap: 'anywhere' }}>{network}</span>}
           </Info>
 
           <Info label={kfLabels.timezone} icon={<Clock />}>
@@ -146,7 +146,7 @@ export function SessionInfo({ data, websiteId }: { data: any; websiteId?: string
           </Info>
 
           <Info label={kfLabels.languages} icon={<Languages />}>
-            {kf.kf_langs && <Text truncate title={kf.kf_langs}>{kf.kf_langs}</Text>}
+            {kf.kf_langs && <span style={{ overflowWrap: 'anywhere' }}>{kf.kf_langs}</span>}
           </Info>
 
           <Info label={kfLabels.ua} icon={<Fingerprint />} fullWidth>

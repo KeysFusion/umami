@@ -4,6 +4,7 @@ import { DateDistance } from '@/components/common/DateDistance';
 import { Favicon } from '@/components/common/Favicon';
 import { TypeIcon } from '@/components/common/TypeIcon';
 import {
+  useApi,
   useFormat,
   useLocale,
   useMessages,
@@ -25,19 +26,27 @@ import {
   Laptop,
   MapPin,
   Share2,
+  ShoppingBag,
 } from '@/components/icons';
+import type { KfSessionOrder } from '@/lib/kf-orders';
 import { Network } from '@/components/svg';
 import { decodePunycodeDomain } from '@/lib/format';
 
 // KeysFusion: visitor traits written by the storefront Worker as session data (kf_* keys).
 const KF_LABELS = {
-  zh: { ip: 'IP', network: '运营商', timezone: '浏览器时区', platform: '平台', languages: '浏览器语言', ua: 'User-Agent', cores: '核' },
-  en: { ip: 'IP', network: 'Network', timezone: 'Browser time zone', platform: 'Platform', languages: 'Browser languages', ua: 'User-Agent', cores: 'cores' },
+  zh: { orders: '订单', ip: 'IP', network: '运营商', timezone: '浏览器时区', platform: '平台', languages: '浏览器语言', ua: 'User-Agent', cores: '核' },
+  en: { orders: 'Orders', ip: 'IP', network: 'Network', timezone: 'Browser time zone', platform: 'Platform', languages: 'Browser languages', ua: 'User-Agent', cores: 'cores' },
 };
 
 export function SessionInfo({ data, websiteId }: { data: any; websiteId?: string }) {
   const { locale } = useLocale();
   const { data: sessionData } = useSessionDataQuery(websiteId, websiteId ? data?.id : undefined);
+  const { get, useQuery } = useApi();
+  const { data: orders } = useQuery<KfSessionOrder[]>({
+    queryKey: ['session:kf-orders', { websiteId, sessionId: data?.id }],
+    queryFn: () => get(`/websites/${websiteId}/sessions/${data?.id}/kf-orders`),
+    enabled: Boolean(websiteId && data?.id),
+  });
   const kf: Record<string, any> = {};
   for (const row of sessionData ?? []) {
     if (row?.dataKey?.startsWith('kf_')) kf[row.dataKey] = row.stringValue ?? row.numberValue;
@@ -126,6 +135,28 @@ export function SessionInfo({ data, websiteId }: { data: any; websiteId?: string
       >
         {data?.device && formatValue(data.device, 'device')}
       </Info>
+
+      {!!orders?.length && (
+        <Info label={kfLabels.orders} icon={<ShoppingBag />}>
+          <Row gap="3" wrap="wrap">
+            {orders.map(order =>
+              order.url ? (
+                <a
+                  key={order.orderId}
+                  href={order.url}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  title={new Date(order.firstSeenAt).toLocaleString(locale)}
+                >
+                  #{order.orderId} ↗
+                </a>
+              ) : (
+                <span key={order.orderId}>#{order.orderId}</span>
+              ),
+            )}
+          </Row>
+        </Info>
+      )}
 
       {hasKf && (
         <>

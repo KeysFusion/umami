@@ -9,6 +9,20 @@ import { RefreshCw } from '@/components/icons';
 import type { KfSyncStatus } from '@/lib/kf-sync';
 
 const POLL_MS = 3000;
+
+/** "merged into local (+inserted/~updated): session=+14/~0 website_event=+40/~0 ..." → readable summary. */
+function summarize(line: string | undefined, zh: boolean): string {
+  const count = (key: string) => Number(line?.match(new RegExp(`\\b${key}=\\+(\\d+)`))?.[1] ?? 0);
+  const events = count('website_event');
+  const sessions = count('session');
+  const traits = count('session_data');
+  if (!line || events + sessions + traits === 0) {
+    return zh ? '同步完成，没有新数据' : 'Sync finished, no new data';
+  }
+  return zh
+    ? `同步完成：新增 ${events} 条事件、${sessions} 个会话、${traits} 条会话属性`
+    : `Sync finished: ${events} events, ${sessions} sessions, ${traits} session properties added`;
+}
 /** The sync container checks for a request every 5 seconds; give up waiting after this long. */
 const TIMEOUT_MS = 10 * 60 * 1000;
 
@@ -42,7 +56,7 @@ export function KfSyncButton() {
     if (doneAfterClick) {
       setPendingSince(null);
       const merged = data.lastRunLines?.find(line => line.includes('merged into local'));
-      toast(merged ? merged.replace(/^\S+ /, '') : zh ? '同步完成' : 'Sync finished');
+      toast(summarize(merged, zh));
       queryClient.invalidateQueries();
     } else if ((startedRef.current && !data.running) || timedOut) {
       // The run ended without a "sync done" line, or the request was never picked up.

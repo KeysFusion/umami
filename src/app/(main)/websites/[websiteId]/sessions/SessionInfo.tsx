@@ -29,6 +29,7 @@ import {
   ShoppingBag,
 } from '@/components/icons';
 import type { KfSessionOrder } from '@/lib/kf-orders';
+import { isKfKey } from '@/lib/kf';
 import { Network } from '@/components/svg';
 import { decodePunycodeDomain } from '@/lib/format';
 
@@ -49,7 +50,8 @@ export function SessionInfo({ data, websiteId }: { data: any; websiteId?: string
   });
   const kf: Record<string, any> = {};
   for (const row of sessionData ?? []) {
-    if (row?.dataKey?.startsWith('kf_')) kf[row.dataKey] = row.stringValue ?? row.numberValue;
+    // Only the Worker's visitor-trait keys; other kf_* keys (e.g. kf_order_id written by the data hub) are not traits.
+    if (isKfKey(row?.dataKey)) kf[row.dataKey] = row.stringValue ?? row.numberValue;
   }
   const kfLabels = locale?.startsWith('zh') ? KF_LABELS.zh : KF_LABELS.en;
   const num = (value: unknown) => (value === undefined || value === null ? '' : String(Number(value)));

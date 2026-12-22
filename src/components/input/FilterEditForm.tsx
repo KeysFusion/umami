@@ -142,6 +142,10 @@ export function FilterEditForm({ websiteId, onChange, onClose }: FilterEditFormP
             onChange={setCurrentFilters}
             onMatchChange={setCurrentMatch}
             exclude={excludedFields}
+            sessionPropertyFilters={currentSessionPropertyFilters}
+            onSessionPropertyFiltersChange={
+              !isPixelLink && websiteId ? setCurrentSessionPropertyFilters : undefined
+            }
           />
         </TabPanel>
         {!isPixelLink && websiteId && (

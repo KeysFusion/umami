@@ -21,12 +21,13 @@ import { ComboBox } from '@/components/common/ComboBox';
 import { DateDisplay } from '@/components/common/DateDisplay';
 import { Empty } from '@/components/common/Empty';
 import { MultiSelect, MultiSelectItem } from '@/components/common/MultiSelect';
-import { useMessages, usePropertyValuesQuery } from '@/components/hooks';
+import { useLocale, useMessages, usePropertyValuesQuery } from '@/components/hooks';
 import type { PropertyDataSource } from '@/components/hooks/queries/usePropertyFieldsQuery';
 import { X } from '@/components/icons';
 import { DATA_TYPE, OPERATORS } from '@/lib/constants';
 import { getMaxSelectableDate } from '@/lib/date';
 import type { Operator, PropertyFilter } from '@/lib/types';
+import { kfLabel } from '@/lib/kf';
 
 const STRING_OPERATORS: Operator[] = [
   OPERATORS.equals,
@@ -73,6 +74,7 @@ export function PropertyFilterRecord({
   onRemove: () => void;
 }) {
   const { t, labels, messages } = useMessages();
+  const { locale } = useLocale();
   const [search, setSearch] = useState('');
 
   const isNumeric = filter.dataType === DATA_TYPE.number;
@@ -158,7 +160,7 @@ export function PropertyFilterRecord({
           whiteSpace: 'nowrap',
         }}
       >
-        {filter.propertyName}
+        {source === 'session' ? kfLabel(filter.propertyName, locale) : filter.propertyName}
       </Label>
       <Grid columns="1fr auto" gap>
         <Grid columns={{ base: '1fr', md: '200px 1fr' }} gap>

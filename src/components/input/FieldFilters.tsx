@@ -18,8 +18,12 @@ import { endOfDay, subMonths } from 'date-fns';
 import type { Key } from 'react';
 import { Empty } from '@/components/common/Empty';
 import { FilterRecord } from '@/components/common/FilterRecord';
-import { type FieldGroup, useFields, useMessages, useMobile } from '@/components/hooks';
+import { type FieldGroup, useFields, useLocale, useMessages, useMobile } from '@/components/hooks';
 import { Plus } from '@/components/icons';
+import { PropertyFilterRecord } from '@/components/property-data/PropertyFilterRecord';
+import { OPERATORS } from '@/lib/constants';
+import { isKfKey, KF_SESSION_FIELDS, kfGroupLabel, kfLabel } from '@/lib/kf';
+import type { SessionPropertyFilter } from '@/lib/types';
 
 export interface FieldFiltersProps {
   websiteId?: string;
@@ -28,6 +32,9 @@ export interface FieldFiltersProps {
   match?: string;
   onChange?: (data: any) => void;
   onMatchChange?: (match: string) => void;
+  /** KeysFusion: kf_* visitor traits are session property filters, edited here as well as in the session data tab. */
+  sessionPropertyFilters?: SessionPropertyFilter[];
+  onSessionPropertyFiltersChange?: (filters: SessionPropertyFilter[]) => void;
 }
 
 export function FieldFilters({
@@ -37,6 +44,8 @@ export function FieldFilters({
   match = 'all',
   onChange,
   onMatchChange,
+  sessionPropertyFilters = [],
+  onSessionPropertyFiltersChange,
 }: FieldFiltersProps) {
   // Segments saved through the API, or by older versions, may have no filters.
   const value = valueProp ?? [];
@@ -45,6 +54,21 @@ export function FieldFilters({
   const startDate = subMonths(endOfDay(new Date()), 6);
   const endDate = endOfDay(new Date());
   const { isMobile } = useMobile();
+  const { locale } = useLocale();
+  const showKf = !!websiteId && !!onSessionPropertyFiltersChange;
+  const kfFields = KF_SESSION_FIELDS.filter(field => field.filter);
+  const kfFilters = sessionPropertyFilters
+    .map((filter, index) => ({ filter, index }))
+    .filter(({ filter }) => isKfKey(filter.propertyName));
+
+  const handleKfAdd = (key: string) => {
+    const field = KF_SESSION_FIELDS.find(f => f.key === key);
+    if (!field) return;
+    onSessionPropertyFiltersChange?.([
+      ...sessionPropertyFilters,
+      { propertyName: field.key, dataType: field.dataType, operator: OPERATORS.equals, value: '' },
+    ]);
+  };
 
   const groupedFields = fields
     .filter(({ name }) => !exclude.includes(name))
@@ -106,6 +130,15 @@ export function FieldFilters({
                   </MenuSection>
                 );
               })}
+              {showKf && (
+                <MenuSection title={kfGroupLabel(locale)}>
+                  {kfFields.map(field => (
+                    <MenuItem key={field.key} id={field.key} onAction={() => handleKfAdd(field.key)}>
+                      {kfLabel(field.key, locale)}
+                    </MenuItem>
+                  ))}
+                </MenuSection>
+              )}
             </Menu>
           </Popover>
         </MenuTrigger>
@@ -137,6 +170,15 @@ export function FieldFilters({
               </ListSection>
             );
           })}
+          {showKf && (
+            <ListSection title={kfGroupLabel(locale)}>
+              {kfFields.map(field => (
+                <ListItem key={field.key} id={field.key} onClick={() => handleKfAdd(field.key)}>
+                  {kfLabel(field.key, locale)}
+                </ListItem>
+              ))}
+            </ListSection>
+          )}
         </List>
       </Column>
       <Column overflow="auto" gapY="4" style={{ contain: 'layout' }}>
@@ -168,7 +210,26 @@ export function FieldFilters({
             />
           );
         })}
+        {showKf &&
+          kfFilters.map(({ filter, index }) => (
+            <PropertyFilterRecord
+              key={`kf-${filter.propertyName}-${index}`}
+              source="session"
+              websiteId={websiteId}
+              filter={filter}
+              filters={sessionPropertyFilters}
+              onChange={nextFilter =>
+                onSessionPropertyFiltersChange?.(
+                  sessionPropertyFilters.map((item, i) => (i === index ? nextFilter : item)),
+                )
+              }
+              onRemove={() =>
+                onSessionPropertyFiltersChange?.(sessionPropertyFilters.filter((_, i) => i !== index))
+              }
+            />
+          ))}
         {!value.length &&
+          !(showKf && kfFilters.length) &&
           (isMobile ? (
             <Row
               color="muted"

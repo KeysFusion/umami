@@ -15,11 +15,12 @@ import {
 import { format } from 'date-fns';
 import { Empty } from '@/components/common/Empty';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
-import { useMessages, useMobile, usePropertyFieldsQuery } from '@/components/hooks';
+import { useLocale, useMessages, useMobile, usePropertyFieldsQuery } from '@/components/hooks';
 import type { PropertyDataSource } from '@/components/hooks/queries/usePropertyFieldsQuery';
 import { Plus } from '@/components/icons';
 import { DATA_TYPE, OPERATORS } from '@/lib/constants';
 import type { PropertyFilter } from '@/lib/types';
+import { kfLabel } from '@/lib/kf';
 import { PropertyFilterRecord } from './PropertyFilterRecord';
 
 const propertyNameStyle = {
@@ -48,6 +49,7 @@ export function PropertyFilters({
   const value = valueProp ?? [];
   const { t, messages } = useMessages();
   const { isMobile } = useMobile();
+  const { locale } = useLocale();
   const {
     data: queriedFields,
     isLoading,
@@ -124,7 +126,7 @@ export function PropertyFilters({
                     onAction={() => handleAdd(field)}
                   >
                     <span title={field.propertyName} style={propertyNameStyle}>
-                      {field.propertyName}
+                      {source === 'session' ? kfLabel(field.propertyName, locale) : field.propertyName}
                     </span>
                   </MenuItem>
                 ))}
@@ -147,7 +149,7 @@ export function PropertyFilters({
                 onClick={() => handleAdd(field)}
               >
                 <span title={field.propertyName} style={propertyNameStyle}>
-                  {field.propertyName}
+                  {source === 'session' ? kfLabel(field.propertyName, locale) : field.propertyName}
                 </span>
               </ListItem>
             ))}

@@ -5,12 +5,14 @@ import { ControlledDialog } from '@/components/common/ControlledDialog';
 import {
   useFilters,
   useFormat,
+  useLocale,
   useMessages,
   useMobile,
   useNavigation,
   useWebsiteSegmentQuery,
 } from '@/components/hooks';
 import { Bookmark, X } from '@/components/icons';
+import { isKfKey, kfLabel } from '@/lib/kf';
 import {
   isSearchOperator,
   serializeSessionPropertyFilters,
@@ -21,6 +23,7 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
   const { t, labels } = useMessages();
   const { isMobile } = useMobile();
   const { formatValue } = useFormat();
+  const { locale } = useLocale();
   const { router, pathname, updateParams, replaceParams, query } = useNavigation();
   const { segment, cohort } = query;
   const { filters, eventPropertyFilters, sessionPropertyFilters, operatorLabels } = useFilters();
@@ -150,7 +153,11 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
           <FilterItem
             key={`spf${index}`}
             name={`spf${index}`}
-            label={`${t(labels.sessionData)}: ${filter.propertyName}`}
+            label={
+              isKfKey(filter.propertyName)
+                ? kfLabel(filter.propertyName, locale)
+                : `${t(labels.sessionData)}: ${filter.propertyName}`
+            }
             operator={operatorLabels[filter.operator]}
             value={filter.value}
             onRemove={() => handleSessionPropertyFilterRemove(index)}

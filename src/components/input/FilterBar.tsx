@@ -12,7 +12,7 @@ import {
   useWebsiteSegmentQuery,
 } from '@/components/hooks';
 import { Bookmark, X } from '@/components/icons';
-import { isKfKey, kfLabel } from '@/lib/kf';
+import { isKfKey, kfLabel, kfLangLabel, kfLangOperatorLabel, parseKfLangFilter } from '@/lib/kf';
 import {
   isSearchOperator,
   serializeSessionPropertyFilters,
@@ -149,20 +149,27 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
             onRemove={() => handleEventPropertyFilterRemove(index)}
           />
         ))}
-        {sessionPropertyFilters.map((filter, index) => (
-          <FilterItem
-            key={`spf${index}`}
-            name={`spf${index}`}
-            label={
-              isKfKey(filter.propertyName)
-                ? kfLabel(filter.propertyName, locale)
-                : `${t(labels.sessionData)}: ${filter.propertyName}`
-            }
-            operator={operatorLabels[filter.operator]}
-            value={filter.value}
-            onRemove={() => handleSessionPropertyFilterRemove(index)}
-          />
-        ))}
+        {sessionPropertyFilters.map((filter, index) => {
+          const kfLang = parseKfLangFilter(filter);
+          return (
+            <FilterItem
+              key={`spf${index}`}
+              name={`spf${index}`}
+              label={
+                kfLang
+                  ? kfLangLabel(kfLang.mode, locale)
+                  : isKfKey(filter.propertyName)
+                    ? kfLabel(filter.propertyName, locale)
+                    : `${t(labels.sessionData)}: ${filter.propertyName}`
+              }
+              operator={
+                kfLang ? kfLangOperatorLabel(kfLang.mode, locale) : operatorLabels[filter.operator]
+              }
+              value={kfLang ? kfLang.langs.join(', ') : filter.value}
+              onRemove={() => handleSessionPropertyFilterRemove(index)}
+            />
+          );
+        })}
       </Row>
       <Row alignItems="center">
         {canSaveSegment && (

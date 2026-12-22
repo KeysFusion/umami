@@ -20,9 +20,19 @@ import { Empty } from '@/components/common/Empty';
 import { FilterRecord } from '@/components/common/FilterRecord';
 import { type FieldGroup, useFields, useLocale, useMessages, useMobile } from '@/components/hooks';
 import { Plus } from '@/components/icons';
+import { KfLangFilterRecord } from '@/components/property-data/KfLangFilterRecord';
 import { PropertyFilterRecord } from '@/components/property-data/PropertyFilterRecord';
 import { OPERATORS } from '@/lib/constants';
-import { isKfKey, KF_SESSION_FIELDS, kfGroupLabel, kfLabel } from '@/lib/kf';
+import {
+  isKfKey,
+  KF_LANG_FIRST,
+  KF_LANGS,
+  KF_SESSION_FIELDS,
+  kfGroupLabel,
+  kfLabel,
+  newKfLangFilter,
+  parseKfLangFilter,
+} from '@/lib/kf';
 import type { SessionPropertyFilter } from '@/lib/types';
 
 export interface FieldFiltersProps {
@@ -62,6 +72,13 @@ export function FieldFilters({
     .filter(({ filter }) => isKfKey(filter.propertyName));
 
   const handleKfAdd = (key: string) => {
+    if (key === KF_LANGS || key === KF_LANG_FIRST) {
+      onSessionPropertyFiltersChange?.([
+        ...sessionPropertyFilters,
+        newKfLangFilter(key === KF_LANG_FIRST ? 'first' : 'any'),
+      ]);
+      return;
+    }
     const field = KF_SESSION_FIELDS.find(f => f.key === key);
     if (!field) return;
     onSessionPropertyFiltersChange?.([
@@ -211,23 +228,28 @@ export function FieldFilters({
           );
         })}
         {showKf &&
-          kfFilters.map(({ filter, index }) => (
-            <PropertyFilterRecord
-              key={`kf-${filter.propertyName}-${index}`}
-              source="session"
-              websiteId={websiteId}
-              filter={filter}
-              filters={sessionPropertyFilters}
-              onChange={nextFilter =>
+          kfFilters.map(({ filter, index }) => {
+            const recordProps = {
+              websiteId,
+              filter,
+              filters: sessionPropertyFilters,
+              onChange: (nextFilter: SessionPropertyFilter) =>
                 onSessionPropertyFiltersChange?.(
                   sessionPropertyFilters.map((item, i) => (i === index ? nextFilter : item)),
-                )
-              }
-              onRemove={() =>
-                onSessionPropertyFiltersChange?.(sessionPropertyFilters.filter((_, i) => i !== index))
-              }
-            />
-          ))}
+                ),
+              onRemove: () =>
+                onSessionPropertyFiltersChange?.(sessionPropertyFilters.filter((_, i) => i !== index)),
+            };
+            return parseKfLangFilter(filter) ? (
+              <KfLangFilterRecord key={`kf-${filter.propertyName}-${index}`} {...recordProps} />
+            ) : (
+              <PropertyFilterRecord
+                key={`kf-${filter.propertyName}-${index}`}
+                source="session"
+                {...recordProps}
+              />
+            );
+          })}
         {!value.length &&
           !(showKf && kfFilters.length) &&
           (isMobile ? (

@@ -20,7 +20,8 @@ import type { PropertyDataSource } from '@/components/hooks/queries/usePropertyF
 import { Plus } from '@/components/icons';
 import { DATA_TYPE, OPERATORS } from '@/lib/constants';
 import type { PropertyFilter } from '@/lib/types';
-import { kfLabel } from '@/lib/kf';
+import { KF_LANGS, kfLabel, newKfLangFilter, parseKfLangFilter } from '@/lib/kf';
+import { KfLangFilterRecord } from './KfLangFilterRecord';
 import { PropertyFilterRecord } from './PropertyFilterRecord';
 
 const propertyNameStyle = {
@@ -72,6 +73,12 @@ export function PropertyFilters({
   const handleAdd = (field: { propertyName: string; dataType: number }) => {
     const { propertyName } = field;
     const dataType: number = field.dataType ?? DATA_TYPE.string;
+
+    // KeysFusion: the browser language list is matched per language tag.
+    if (source === 'session' && propertyName === KF_LANGS) {
+      onChange([...value, newKfLangFilter('any')]);
+      return;
+    }
 
     onChange([
       ...value,
@@ -156,7 +163,19 @@ export function PropertyFilters({
           </List>
         </Column>
         <Column overflow="auto" gapY="4" style={{ contain: 'layout' }}>
-          {value.map((filter, index) => (
+          {value.map((filter, index) =>
+            source === 'session' && parseKfLangFilter(filter) ? (
+              <KfLangFilterRecord
+                key={`${filter.propertyName}-${index}`}
+                websiteId={websiteId}
+                filter={filter}
+                filters={value}
+                onChange={nextFilter =>
+                  onChange(value.map((item, i) => (i === index ? nextFilter : item)))
+                }
+                onRemove={() => onChange(value.filter((_, i) => i !== index))}
+              />
+            ) : (
             <PropertyFilterRecord
               key={`${filter.propertyName}-${index}`}
               source={source}
@@ -169,7 +188,8 @@ export function PropertyFilters({
               }
               onRemove={() => onChange(value.filter((_, i) => i !== index))}
             />
-          ))}
+            ),
+          )}
           {!value.length &&
             (isMobile ? (
               <Row

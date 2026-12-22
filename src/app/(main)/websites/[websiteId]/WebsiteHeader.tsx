@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { useMessages, useNavigation, useWebsite } from '@/components/hooks';
 import { Edit } from '@/components/icons';
 import { ActiveUsers } from '@/components/metrics/ActiveUsers';
+import { KfSyncButton } from './KfSyncButton';
 
 export function WebsiteHeader({
   showActions,
@@ -32,6 +33,8 @@ export function WebsiteHeader({
     >
       <Row alignItems="center" gap="6" wrap="wrap">
         <ActiveUsers websiteId={website.id} allowLink={allowLink} />
+
+        {showActions && <KfSyncButton />}
 
         {showActions && (
           <LinkButton href={renderUrl(`/websites/${website.id}/settings`, false)}>
